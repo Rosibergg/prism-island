@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- v1.7.0 Compose/Miuix Glass: fundo azul-marinho da referencia.
+         Tema antigo roxo vazava na status bar (print 16:52). -->
+    <style name="AppTheme" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#030B1E</item>
+        <item name="android:statusBarColor">#030B1E</item>
+        <item name="android:navigationBarColor">#030B1E</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <!-- v1.7.0: accent azul da referencia. Sem isto, superfícies do
+             sistema herdavam o accent padrão do tema Material
+             (spinner do onboarding, cursor/seleção dos inputs
+             ADB, overscroll) fora da paleta glass/Miuix. -->
+        <item name="android:colorAccent">#2B8CFF</item>
+        <item name="android:colorControlActivated">#2B8CFF</item>
+        <item name="android:colorControlHighlight">#332B7FFF</item>
+    </style>
+</resources>

@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.prismisland.app">
+
+    <!-- v0.8.0 AdMob leve (decisão dele: "só anúncio leve, sem
+         estragar o app"): banner discreto no fim da tela inicial +
+         premiado opcional. Nada na ilha/overlay/bloqueio, nada de
+         intersticial. App agora TEM internet por causa dos anúncios
+         (política de privacidade do kit APKPure precisa revisão). -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- v1.1.1: ativar automaticamente ao ligar o celular
+         (BootReceiver). Permissão normal, concedida na
+         instalação; no HyperOS ainda precisa do "Início
+         automático" do app ligado pra o broadcast chegar. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- v1.2.0 ativação ADB obrigatória: descobrir as portas da
+         depuração sem fio do próprio aparelho via mDNS
+         (_adb-tls-pairing/_adb-tls-connect). Conexão só
+         127.0.0.1; INTERNET já existia (anúncios). -->
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <!-- v0.5.0 OPCIONAL: saber o app em primeiro plano (UsageStats)
+         pra pílula só ceder quando a ilha da música aparece (ao sair
+         do app de música), não no play dentro dele. Acesso especial
+         concedido pelo usuário no passo 6; sem ele, atraso de 3s. -->
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions"
+        xmlns:tools="http://schemas.android.com/tools" />
+
+    <!-- v0.4.2: enxergar os apps lançáveis pra ler a categoria
+         (ApplicationInfo.category: áudio x vídeo) de quem posta mídia
+         e separar música de vídeo no yielding. Sem QUERY_ALL_PACKAGES. -->
+    <queries>
+        <!-- v0.6.0: abrir o app do gravador ao tocar na ilha dele. -->
+        <package android:name="com.miui.screenrecorder" />
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
+    <application
+        android:name=".PrismApp"
+        android:label="Prism Island"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:theme="@style/AppTheme"
+        android:allowBackup="false">
+
+        <!-- ID do app AdMob dele (conta criada em 2026-12-20).
+             LANÇAMENTO: blocos REAIS (ver Ads.kt,
+             ADS_TEST_MODE=false). Nunca clicar no próprio anúncio
+             real — bane a conta AdMob. -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="ca-app-pub-3940256099942544~3347511713" />
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <service
+            android:name=".IslandService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Persistent dynamic island overlay around the camera cutout, including lock screen unlock animation" />
+        </service>
+
+        <!-- v1.1.1: sobe a ilha sozinha ao ligar o celular (se
+             estava ligada no toggle) e após atualização do app.
+             BOOT_COMPLETED/MY_PACKAGE_REPLACED são isenções
+             oficiais pra iniciar FGS em background; specialUse
+             não está nos tipos barrados no boot do Android 15.
+             Se o sistema/HyperOS barrar, o receiver posta
+             notificação "toque para ativar" (ver BootReceiver). -->
+        <receiver
+            android:name=".BootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- v1.1.3: vigia de vida. Se o HyperOS matar o processo
+             (recentes/bateria), o alarme inexato de ~15min confere
+             e ressuscita/reposta a ilha, só se ela estiver ligada
+             nas preferências. Exported=false: só o nosso
+             PendingIntent dispara. -->
+        <receiver
+            android:name=".IslandWatchdogReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.prismisland.app.WATCHDOG" />
+            </intent-filter>
+        </receiver>
+
+        <!-- v1.2.0: código de pareamento digitado na notificação
+             (a janela do código fecha ao trocar de app). -->
+        <receiver
+            android:name=".AdbPairReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.prismisland.app.ADB_PAIR_CODE" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Yielding + progresso de download: acesso às notificações.
+             O Play Protect bloqueia app sideloaded que pede isso
+             (aconteceu na v0.3); ele desativou o Play Protect pra
+             instalar e reativa depois. Declaração igual ao exemplo
+             oficial do Android (exported=false +
+             BIND_NOTIFICATION_LISTENER_SERVICE + intent-filter) —
+             investigado na v0.4.4: nenhum erro nosso aqui; o listener
+             não conectar mesmo com acesso ativado é comportamento do
+             HyperOS dele após updates. O meta-data default_autobind
+             explícito (true é o padrão quando ausente) pede pro
+             sistema bindar sozinho. Desde a v0.4.4 a música também é
+             detectada pela sessão de mídia (MediaSessionManager com o
+             componente deste serviço), que só exige o acesso ativado
+             na lista do sistema, não o listener conectado. -->
+        <service
+            android:name=".IslandListenerService"
+            android:exported="false"
+            android:label="Prism Island (yielding)"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.notification.default_autobind"
+                android:value="true" />
+        </service>
+    </application>
+</manifest>

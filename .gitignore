@@ -1,0 +1,21 @@
+# NUNCA publicar: chave de lançamento e senha
+release/
+*.keystore
+*.jks
+keystore-password.txt
+*.properties
+
+# Build e artefatos
+out/
+*.apk
+*.aab
+frames-*/
+preview-*.png
+
+# Dependências baixadas (listas travadas ficam: libs/deps.txt, libs/deps-compose.txt)
+libs/*.jar
+libs/*.aar
+libs-compose/*.jar
+libs-compose/*.aar
+
+__pycache__/
